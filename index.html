@@ -10,9 +10,9 @@
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background-color: #87CEEB; /* Небесный цвет */
+            background-color: #64b5f6; /* Красивый синий цвет неба */
             font-family: 'Nunito', sans-serif;
-            touch-action: none; /* Запрет скролла */
+            touch-action: none;
             user-select: none;
             -webkit-user-select: none;
         }
@@ -21,7 +21,6 @@
             display: block;
         }
 
-        /* Интерфейс */
         #ui-layer {
             position: absolute;
             top: 0;
@@ -37,11 +36,12 @@
             left: 20px;
             font-size: 24px;
             color: #d81b60;
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.95);
             padding: 8px 20px;
             border-radius: 30px;
             border: 3px solid #ffb6c1;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
         }
 
         #instruction {
@@ -52,11 +52,10 @@
             color: #fff;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
             background: rgba(0,0,0,0.3);
-            padding: 5px 10px;
+            padding: 5px 12px;
             border-radius: 10px;
         }
 
-        /* Кнопки для телефона */
         .controls {
             position: absolute;
             bottom: 30px;
@@ -76,7 +75,7 @@
         .btn {
             width: 65px;
             height: 65px;
-            background: rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.7);
             border: 4px solid #fff;
             border-radius: 50%;
             display: flex;
@@ -85,15 +84,14 @@
             font-size: 28px;
             color: #d81b60;
             box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-            transition: transform 0.1s;
+            transition: transform 0.1s, background 0.1s;
         }
 
         .btn:active {
-            background: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 1);
             transform: scale(0.9);
         }
 
-        /* Экран победы */
         #win-screen {
             position: absolute;
             top: 0;
@@ -144,7 +142,7 @@
 
     <div id="ui-layer">
         <div id="score-board">❤️ 0</div>
-        <div id="instruction">Прыгай монстрам на голову!</div>
+        <div id="instruction">Бей блоки снизу головой! 📦</div>
         
         <div class="controls">
             <div class="d-pad">
@@ -175,114 +173,118 @@
         canvas.width = width;
         canvas.height = height;
 
-        // Основные настройки игры
         const gravity = 0.6;
         let cameraX = 0;
         let score = 0;
         let gameActive = true;
         const groundY = height - 80;
 
-        // Карты уровня
+        // Построение уровня
         const platforms = [
-            { x: 0, y: groundY, w: 4000, h: 100, type: 'ground' }, // Пол
-            { x: 500, y: groundY - 80, w: 60, h: 80, type: 'pipe' }, // Труба 1
-            { x: 1000, y: groundY - 120, w: 60, h: 120, type: 'pipe' }, // Труба 2
-            { x: 1400, y: groundY - 90, w: 100, h: 30, type: 'block' }, // Парящий блок
-            { x: 1800, y: groundY - 150, w: 60, h: 150, type: 'pipe' }, // Труба 3
-            { x: 2200, y: groundY - 100, w: 150, h: 30, type: 'block' } // Парящий блок
+            { x: 0, y: groundY, w: 4000, h: 100, type: 'ground' },
+            // Первый ящик и труба
+            { x: 400, y: groundY - 100, w: 40, h: 40, type: 'q-block', active: true, content: 'heart' },
+            { x: 600, y: groundY - 90, w: 60, h: 90, type: 'pipe' },
+            // Высокая труба с блоками-ступеньками
+            { x: 900, y: groundY - 80, w: 40, h: 40, type: 'block' },
+            { x: 940, y: groundY - 130, w: 40, h: 40, type: 'q-block', active: true, content: 'star' }, // Звездочка!
+            { x: 1080, y: groundY - 170, w: 60, h: 170, type: 'pipe' }, // Очень высокая труба
+            // Паркур-зона
+            { x: 1300, y: groundY - 100, w: 40, h: 40, type: 'block' },
+            { x: 1340, y: groundY - 100, w: 40, h: 40, type: 'q-block', active: true, content: 'heart' },
+            { x: 1380, y: groundY - 100, w: 40, h: 40, type: 'block' },
+            { x: 1600, y: groundY - 140, w: 40, h: 40, type: 'q-block', active: true, content: 'heart' },
+            { x: 1800, y: groundY - 120, w: 60, h: 120, type: 'pipe' },
+            { x: 2200, y: groundY - 110, w: 150, h: 30, type: 'block' }
         ];
 
         let enemies = [
-            { x: 700, y: groundY - 40, w: 40, h: 40, vx: -1.5, dead: false, startX: 700 },
-            { x: 1200, y: groundY - 40, w: 40, h: 40, vx: 2, dead: false, startX: 1200 },
+            { x: 750, y: groundY - 40, w: 40, h: 40, vx: -1.5, dead: false, startX: 750 },
+            { x: 1200, y: groundY - 40, w: 40, h: 40, vx: 1.5, dead: false, startX: 1200 },
             { x: 2000, y: groundY - 40, w: 40, h: 40, vx: -2, dead: false, startX: 2000 }
         ];
 
-        let hearts = [
-            { x: 300, y: groundY - 50, w: 25, h: 25, collected: false },
-            { x: 515, y: groundY - 130, w: 25, h: 25, collected: false }, // Над первой трубой
-            { x: 800, y: groundY - 50, w: 25, h: 25, collected: false },
-            { x: 1015, y: groundY - 170, w: 25, h: 25, collected: false }, // Над второй
-            { x: 1435, y: groundY - 140, w: 25, h: 25, collected: false }, // На блоке
-            { x: 1600, y: groundY - 50, w: 25, h: 25, collected: false },
-            { x: 1815, y: groundY - 200, w: 25, h: 25, collected: false },
-            { x: 2260, y: groundY - 150, w: 25, h: 25, collected: false },
-            { x: 2500, y: groundY - 50, w: 25, h: 25, collected: false }
+        let staticHearts = [
+            { x: 300, y: groundY - 50, collected: false },
+            { x: 1100, y: groundY - 210, collected: false }, // Над высокой трубой
+            { x: 1815, y: groundY - 160, collected: false },
+            { x: 2260, y: groundY - 150, collected: false },
+            { x: 2600, y: groundY - 50, collected: false }
         ];
 
-        // Персонажи
+        let movingItems = []; // Для предметов из ящиков
+
+        // Игрок Фари
         const player = {
-            x: 50, y: groundY - 60, w: 35, h: 55, vx: 0, vy: 0, speed: 4.5, jumpPower: -13, grounded: false,
+            x: 50, y: groundY - 60, w: 35, h: 55, vx: 0, vy: 0, 
+            baseSpeed: 4.5, jumpPower: -13.5, grounded: false, superMode: 0,
+            
+            get speed() { return this.superMode > 0 ? 6.5 : this.baseSpeed; },
+            get jump() { return this.superMode > 0 ? -15 : this.jumpPower; },
+
             draw: function(ctx, x, y) {
-                // Анимация ног при движении
                 const isMoving = Math.abs(this.vx) > 0.1 && this.grounded;
                 const legOffset = isMoving && (Date.now() % 300 > 150) ? 5 : 0;
 
-                // Волосы (блондинка)
-                ctx.fillStyle = "#FFD700";
-                ctx.fillRect(x+2, y, 31, 20); // Задние волосы
-                // Голова (кожа)
-                ctx.fillStyle = "#FFE4E1";
+                ctx.save();
+                // Эффект Супер-Звезды
+                if (this.superMode > 0) {
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = `hsl(${Date.now() % 360}, 100%, 60%)`;
+                }
+
+                ctx.fillStyle = "#FFD700"; // Волосы
+                ctx.fillRect(x+2, y, 31, 20);
+                
+                ctx.fillStyle = "#FFE4E1"; // Лицо
                 ctx.fillRect(x+8, y+5, 20, 20);
-                // Глазки
-                ctx.fillStyle = "#000";
+                
+                ctx.fillStyle = "#000"; // Глаза
                 ctx.fillRect(x+(this.vx<0?10:14), y+12, 3, 3);
                 ctx.fillRect(x+(this.vx<0?16:20), y+12, 3, 3);
-                // Челка
-                ctx.fillStyle = "#F0E68C";
+                
+                ctx.fillStyle = "#F0E68C"; // Челка
                 ctx.fillRect(x+6, y+2, 24, 8);
-                // Платье (розовое)
-                ctx.fillStyle = "#FF69B4";
+                
+                // Платье (переливается, если собрана звезда)
+                ctx.fillStyle = this.superMode > 0 ? `hsl(${Date.now() % 360}, 100%, 60%)` : "#FF69B4";
                 ctx.fillRect(x+6, y+25, 23, 20);
                 ctx.fillStyle = "#FF1493"; // Пояс
                 ctx.fillRect(x+6, y+35, 23, 4);
-                // Ручки
-                ctx.fillStyle = "#FFE4E1";
+                
+                ctx.fillStyle = "#FFE4E1"; // Руки
                 ctx.fillRect(x+2, y+28, 5, 12);
                 ctx.fillRect(x+28, y+28, 5, 12);
-                // Ножки (с анимацией)
-                ctx.fillStyle = "#FFE4E1";
+                
+                ctx.fillStyle = "#FFE4E1"; // Ноги
                 ctx.fillRect(x+10, y+45, 5, 10 - legOffset);
                 ctx.fillRect(x+20, y+45, 5, 10 + legOffset);
+                ctx.restore();
             }
         };
 
         const ali = {
-            x: 2800, y: groundY - 60, w: 35, h: 60,
+            x: 2900, y: groundY - 60, w: 35, h: 60,
             draw: function(ctx, x, y) {
-                // Волосы (черные короткие)
-                ctx.fillStyle = "#2F4F4F";
-                ctx.fillRect(x+6, y+2, 24, 15);
-                // Голова
-                ctx.fillStyle = "#FFE4B5";
-                ctx.fillRect(x+8, y+8, 20, 20);
+                ctx.fillStyle = "#2F4F4F"; ctx.fillRect(x+6, y+2, 24, 15); // Волосы
+                ctx.fillStyle = "#FFE4B5"; ctx.fillRect(x+8, y+8, 20, 20); // Лицо
+                
                 // Очки
-                ctx.strokeStyle = "#000";
-                ctx.lineWidth = 2;
-                ctx.strokeRect(x+8, y+14, 8, 6);
-                ctx.strokeRect(x+18, y+14, 8, 6);
+                ctx.strokeStyle = "#000"; ctx.lineWidth = 2;
+                ctx.strokeRect(x+8, y+14, 8, 6); ctx.strokeRect(x+18, y+14, 8, 6);
                 ctx.beginPath(); ctx.moveTo(x+16, y+17); ctx.lineTo(x+18, y+17); ctx.stroke();
-                // Рубашка (синяя)
-                ctx.fillStyle = "#4682B4";
-                ctx.fillRect(x+6, y+28, 23, 18);
-                // Руки
-                ctx.fillStyle = "#FFE4B5";
-                ctx.fillRect(x+2, y+28, 5, 15);
-                ctx.fillRect(x+28, y+28, 5, 15);
-                // Штаны (черные)
-                ctx.fillStyle = "#333";
-                ctx.fillRect(x+8, y+46, 8, 14);
-                ctx.fillRect(x+18, y+46, 8, 14);
+                
+                ctx.fillStyle = "#4682B4"; ctx.fillRect(x+6, y+28, 23, 18); // Рубашка
+                ctx.fillStyle = "#FFE4B5"; ctx.fillRect(x+2, y+28, 5, 15); ctx.fillRect(x+28, y+28, 5, 15); // Руки
+                ctx.fillStyle = "#333"; ctx.fillRect(x+8, y+46, 8, 14); ctx.fillRect(x+18, y+46, 8, 14); // Штаны
             }
         };
 
-        // Облака
         const clouds = [];
         for (let i = 0; i < 25; i++) {
             clouds.push({ x: Math.random() * 3500, y: 20 + Math.random() * 150, size: 30 + Math.random() * 40 });
         }
 
-        // Управление
         const keys = { left: false, right: false, up: false };
         function bind(id, key) {
             const btn = document.getElementById(id);
@@ -305,50 +307,66 @@
             if (e.code === 'ArrowUp' || e.code === 'Space') keys.up = false;
         });
 
-        // Проверка столкновений (AABB)
         function checkCollision(r1, r2) {
-            return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+            return r1.x < r2.x + (r2.w||25) && r1.x + r1.w > r2.x && r1.y < r2.y + (r2.h||25) && r1.y + r1.h > r2.y;
+        }
+
+        function spawnItem(x, y, type) {
+            movingItems.push({ x: x + 7, y: y - 25, w: 25, h: 25, type: type, vx: 2, vy: -5, active: true });
+        }
+
+        function addScore() {
+            score++;
+            scoreBoard.innerHTML = `❤️ ${score}`;
+            scoreBoard.style.transform = 'scale(1.2)';
+            setTimeout(() => scoreBoard.style.transform = 'scale(1)', 200);
         }
 
         function update() {
             if (!gameActive) return;
 
-            // Движение Фари
+            // Уменьшаем таймер суперспособности
+            if (player.superMode > 0) player.superMode--;
+
+            // Движение по X
             if (keys.left) player.vx = -player.speed;
             else if (keys.right) player.vx = player.speed;
             else player.vx = 0;
 
-            if (keys.up && player.grounded) {
-                player.vy = player.jumpPower;
-                player.grounded = false;
-            }
-
-            player.vy += gravity;
-
-            // Физика по оси X
             player.x += player.vx;
             if (player.x < 0) player.x = 0;
 
             platforms.forEach(p => {
                 if (checkCollision(player, p)) {
-                    if (player.vx > 0) player.x = p.x - player.w; // Уперлась вправо
-                    else if (player.vx < 0) player.x = p.x + p.w; // Уперлась влево
+                    if (player.vx > 0) player.x = p.x - player.w;
+                    else if (player.vx < 0) player.x = p.x + p.w;
                 }
             });
 
-            // Физика по оси Y
+            // Движение по Y
+            if (keys.up && player.grounded) {
+                player.vy = player.jump;
+                player.grounded = false;
+            }
+
+            player.vy += gravity;
             player.y += player.vy;
             player.grounded = false;
 
             platforms.forEach(p => {
                 if (checkCollision(player, p)) {
-                    if (player.vy > 0) { // Падает сверху на платформу
+                    if (player.vy > 0) { // Упали на блок сверху
                         player.y = p.y - player.h;
                         player.vy = 0;
                         player.grounded = true;
-                    } else if (player.vy < 0) { // Ударилась головой снизу
+                    } else if (player.vy < 0) { // Ударились головой снизу
                         player.y = p.y + p.h;
                         player.vy = 0;
+                        // Логика ящиков с вопросом
+                        if (p.type === 'q-block' && p.active) {
+                            p.active = false;
+                            spawnItem(p.x, p.y, p.content);
+                        }
                     }
                 }
             });
@@ -357,16 +375,18 @@
             enemies.forEach(e => {
                 if (e.dead) return;
                 e.x += e.vx;
-                // Монстр ходит туда-сюда
                 if (e.x > e.startX + 100 || e.x < e.startX - 100) e.vx *= -1;
 
                 if (checkCollision(player, e)) {
-                    // Если Фари падает на монстра сверху
-                    if (player.vy > 0 && player.y + player.h < e.y + 20) {
+                    if (player.superMode > 0) {
+                        // Под защитой звезды убиваем монстра просто коснувшись
                         e.dead = true;
-                        player.vy = -8; // Отскок
+                    } else if (player.vy > 0 && player.y + player.h < e.y + 20) {
+                        // Запрыгнули сверху
+                        e.dead = true;
+                        player.vy = -8;
                     } else {
-                        // Урон (Фари отбрасывает назад)
+                        // Получили урон
                         player.vx = -10;
                         player.vy = -5;
                         player.x -= 20;
@@ -374,23 +394,42 @@
                 }
             });
 
-            // Сердечки
-            hearts.forEach(h => {
-                if (!h.collected && checkCollision(player, h)) {
-                    h.collected = true;
-                    score++;
-                    scoreBoard.innerHTML = `❤️ ${score}`;
+            // Вылетевшие предметы
+            movingItems.forEach(item => {
+                if (!item.active) return;
+                item.vy += gravity;
+                item.x += item.vx;
+                item.y += item.vy;
+
+                if (item.y + item.h > groundY) {
+                    item.y = groundY - item.h;
+                    item.vy = -6; // Предметы прыгают по земле
+                }
+
+                if (checkCollision(player, item)) {
+                    item.active = false;
+                    if (item.type === 'heart') {
+                        addScore();
+                    } else if (item.type === 'star') {
+                        player.superMode = 400; // Около 6-7 секунд суперсилы
+                    }
                 }
             });
 
-            // Камера
+            // Обычные висящие сердечки
+            staticHearts.forEach(h => {
+                if (!h.collected && checkCollision(player, h)) {
+                    h.collected = true;
+                    addScore();
+                }
+            });
+
             cameraX = player.x - width / 3;
             if (cameraX < 0) cameraX = 0;
 
-            // Встреча с Али (Победа)
             if (checkCollision(player, ali)) {
                 gameActive = false;
-                document.getElementById('final-score').innerText = `Собрано: ${score} из ${hearts.length} ❤️`;
+                document.getElementById('final-score').innerText = `Собрано: ${score} ❤️`;
                 winScreen.style.display = 'flex';
             }
         }
@@ -406,65 +445,65 @@
                 ctx.beginPath(); ctx.arc(c.x + cameraX * 0.5, c.y, c.size, 0, Math.PI * 2); ctx.fill();
             });
 
-            // Платформы (Преграды)
+            // Платформы
             platforms.forEach(p => {
                 if (p.type === 'ground') {
-                    ctx.fillStyle = '#8FBC8F';
-                    ctx.fillRect(p.x, p.y, p.w, p.h);
-                    ctx.fillStyle = '#2E8B57';
-                    ctx.fillRect(p.x, p.y, p.w, 10);
+                    ctx.fillStyle = '#8FBC8F'; ctx.fillRect(p.x, p.y, p.w, p.h);
+                    ctx.fillStyle = '#2E8B57'; ctx.fillRect(p.x, p.y, p.w, 10);
                 } else if (p.type === 'pipe') {
-                    ctx.fillStyle = '#32CD32'; // Зеленая труба
-                    ctx.fillRect(p.x + 5, p.y, p.w - 10, p.h);
-                    ctx.fillStyle = '#228B22'; // Ободок
-                    ctx.fillRect(p.x, p.y, p.w, 20);
+                    ctx.fillStyle = '#32CD32'; ctx.fillRect(p.x + 5, p.y, p.w - 10, p.h);
+                    ctx.fillStyle = '#228B22'; ctx.fillRect(p.x, p.y, p.w, 20);
                 } else if (p.type === 'block') {
-                    ctx.fillStyle = '#DAA520'; // Кирпичный блок
-                    ctx.fillRect(p.x, p.y, p.w, p.h);
-                    ctx.strokeStyle = '#B8860B';
-                    ctx.strokeRect(p.x, p.y, p.w, p.h);
+                    ctx.fillStyle = '#DAA520'; ctx.fillRect(p.x, p.y, p.w, p.h);
+                    ctx.strokeStyle = '#B8860B'; ctx.strokeRect(p.x, p.y, p.w, p.h);
+                } else if (p.type === 'q-block') {
+                    if (p.active) {
+                        ctx.fillStyle = '#FFD700'; ctx.fillRect(p.x, p.y, p.w, p.h); // Желтый блок
+                        ctx.strokeStyle = '#DAA520'; ctx.strokeRect(p.x, p.y, p.w, p.h);
+                        ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Arial'; ctx.fillText('?', p.x + 12, p.y + 30);
+                    } else {
+                        ctx.fillStyle = '#8B4513'; ctx.fillRect(p.x, p.y, p.w, p.h); // Пустой коричневый блок
+                        ctx.strokeStyle = '#5C2E0B'; ctx.strokeRect(p.x, p.y, p.w, p.h);
+                    }
                 }
             });
 
-            // Сердечки
+            // Сердечки и выбитые предметы
             ctx.font = '25px Arial';
-            hearts.forEach(h => {
+            staticHearts.forEach(h => {
                 if (!h.collected) {
                     const hover = Math.sin(Date.now() / 200 + h.x) * 5;
                     ctx.fillText('❤️', h.x, h.y + hover + 20);
                 }
             });
 
-            // Монстры (Злюки)
+            movingItems.forEach(item => {
+                if (!item.active) return;
+                ctx.fillText(item.type === 'heart' ? '❤️' : '⭐', item.x, item.y + 20);
+            });
+
+            // Монстры
             enemies.forEach(e => {
                 if (!e.dead) {
-                    ctx.fillStyle = '#800080'; // Фиолетовый
-                    ctx.fillRect(e.x, e.y, e.w, e.h);
-                    ctx.fillStyle = '#fff'; // Глаза
+                    ctx.fillStyle = '#800080'; ctx.fillRect(e.x, e.y, e.w, e.h);
+                    ctx.fillStyle = '#fff'; 
                     ctx.fillRect(e.x + (e.vx > 0 ? 20 : 5), e.y + 10, 10, 10);
                     ctx.fillRect(e.x + (e.vx > 0 ? 5 : 20), e.y + 10, 10, 10);
-                    ctx.fillStyle = '#000'; // Зрачки (злые)
-                    ctx.beginPath();
-                    ctx.moveTo(e.x + 5, e.y + 5); ctx.lineTo(e.x + 35, e.y + 15); ctx.stroke();
+                    ctx.fillStyle = '#000'; 
+                    ctx.beginPath(); ctx.moveTo(e.x + 5, e.y + 5); ctx.lineTo(e.x + 35, e.y + 15); ctx.stroke();
                 }
             });
 
-            // Персонажи
             ali.draw(ctx, ali.x, ali.y);
             player.draw(ctx, player.x, player.y);
 
-            // Имена над головами
             ctx.font = 'bold 16px Nunito';
             ctx.textAlign = 'center';
             ctx.fillStyle = '#fff';
             ctx.strokeStyle = 'rgba(0,0,0,0.5)';
             ctx.lineWidth = 3;
-            
-            ctx.strokeText('Fari', player.x + player.w/2, player.y - 10);
-            ctx.fillText('Fari', player.x + player.w/2, player.y - 10);
-            
-            ctx.strokeText('Ali ❤️', ali.x + ali.w/2, ali.y - 10);
-            ctx.fillText('Ali ❤️', ali.x + ali.w/2, ali.y - 10);
+            ctx.strokeText('Fari', player.x + player.w/2, player.y - 10); ctx.fillText('Fari', player.x + player.w/2, player.y - 10);
+            ctx.strokeText('Ali ❤️', ali.x + ali.w/2, ali.y - 10); ctx.fillText('Ali ❤️', ali.x + ali.w/2, ali.y - 10);
 
             ctx.restore();
         }
