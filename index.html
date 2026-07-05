@@ -3,30 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fari & Ali ❤️</title>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <title>Fari's Adventure ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&display=swap" rel="stylesheet">
     <style>
         body {
             margin: 0;
             padding: 0;
             overflow: hidden;
-            background-color: #87CEEB; /* Цвет неба */
+            background-color: #87CEEB; /* Небесный цвет */
             font-family: 'Nunito', sans-serif;
-            touch-action: none; /* Запрещаем скроллинг на телефоне */
+            touch-action: none; /* Запрет скролла */
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         #gameCanvas {
             display: block;
         }
 
-        /* Экранный интерфейс */
+        /* Интерфейс */
         #ui-layer {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            pointer-events: none; /* Чтобы клики проходили сквозь интерфейс к кнопкам */
+            pointer-events: none;
         }
 
         #score-board {
@@ -35,90 +37,104 @@
             left: 20px;
             font-size: 24px;
             color: #d81b60;
-            background: rgba(255, 255, 255, 0.8);
-            padding: 5px 15px;
-            border-radius: 20px;
-            font-weight: 900;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 20px;
+            border-radius: 30px;
+            border: 3px solid #ffb6c1;
             box-shadow: 0 4px 10px rgba(0,0,0,0.1);
         }
 
-        /* Кнопки управления для телефона */
+        #instruction {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            font-size: 16px;
+            color: #fff;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+            background: rgba(0,0,0,0.3);
+            padding: 5px 10px;
+            border-radius: 10px;
+        }
+
+        /* Кнопки для телефона */
         .controls {
             position: absolute;
             bottom: 30px;
             width: 100%;
             display: flex;
             justify-content: space-between;
-            padding: 0 20px;
+            padding: 0 30px;
             box-sizing: border-box;
             pointer-events: auto;
         }
 
         .d-pad {
             display: flex;
-            gap: 15px;
+            gap: 20px;
         }
 
         .btn {
-            width: 60px;
-            height: 60px;
-            background: rgba(255, 255, 255, 0.5);
-            border: 3px solid white;
+            width: 65px;
+            height: 65px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 4px solid #fff;
             border-radius: 50%;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 24px;
+            font-size: 28px;
             color: #d81b60;
-            user-select: none;
-            -webkit-user-select: none;
             box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
         }
 
         .btn:active {
             background: rgba(255, 255, 255, 0.9);
-            transform: scale(0.95);
+            transform: scale(0.9);
         }
 
-        /* Победный экран */
+        /* Экран победы */
         #win-screen {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(255, 192, 203, 0.9);
+            background: linear-gradient(135deg, rgba(255, 192, 203, 0.95), rgba(255, 105, 180, 0.95));
             display: none;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 100;
             pointer-events: auto;
+            color: white;
+            text-align: center;
         }
 
         #win-screen h1 {
-            color: #d81b60;
-            font-size: 3rem;
-            text-align: center;
+            font-size: 3.5rem;
             margin-bottom: 10px;
-            text-shadow: 2px 2px 5px rgba(255,255,255,0.8);
+            text-shadow: 2px 2px 5px rgba(216, 27, 96, 0.5);
         }
 
         #win-screen p {
             font-size: 1.5rem;
-            color: #880e4f;
-            text-align: center;
-            padding: 0 20px;
+            margin: 10px 0;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
         }
 
-        .heart-float {
-            font-size: 4rem;
-            animation: pulse 1s infinite alternate;
-        }
-
-        @keyframes pulse {
-            from { transform: scale(1); }
-            to { transform: scale(1.2); }
+        .btn-restart {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            font-weight: bold;
+            color: #d81b60;
+            background: #fff;
+            border: none;
+            border-radius: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
         }
     </style>
 </head>
@@ -128,6 +144,7 @@
 
     <div id="ui-layer">
         <div id="score-board">❤️ 0</div>
+        <div id="instruction">Прыгай монстрам на голову!</div>
         
         <div class="controls">
             <div class="d-pad">
@@ -139,10 +156,12 @@
     </div>
 
     <div id="win-screen">
-        <div class="heart-float">💖</div>
-        <h1>Ура! Вы вместе!</h1>
-        <p>Фари собрала всю любовь и нашла своего Али!</p>
-        <p id="final-score">Собрано сердечек: 0</p>
+        <div style="font-size: 5rem; animation: pulse 1s infinite alternate;">💑</div>
+        <h1>Любовь победила!</h1>
+        <p>Фари преодолела все преграды</p>
+        <p>и нашла своего Али!</p>
+        <p id="final-score" style="font-weight: 900; margin-top: 20px;">Собрано: 0 ❤️</p>
+        <button class="btn-restart" onclick="location.reload()">Играть снова</button>
     </div>
 
     <script>
@@ -150,89 +169,131 @@
         const ctx = canvas.getContext('2d');
         const scoreBoard = document.getElementById('score-board');
         const winScreen = document.getElementById('win-screen');
-        const finalScore = document.getElementById('final-score');
 
-        // Настройки экрана
         let width = window.innerWidth;
         let height = window.innerHeight;
         canvas.width = width;
         canvas.height = height;
 
-        // Физика и игра
+        // Основные настройки игры
         const gravity = 0.6;
         let cameraX = 0;
         let score = 0;
         let gameActive = true;
+        const groundY = height - 80;
 
-        // Земля
-        const groundHeight = 80;
-        const groundY = height - groundHeight;
+        // Карты уровня
+        const platforms = [
+            { x: 0, y: groundY, w: 4000, h: 100, type: 'ground' }, // Пол
+            { x: 500, y: groundY - 80, w: 60, h: 80, type: 'pipe' }, // Труба 1
+            { x: 1000, y: groundY - 120, w: 60, h: 120, type: 'pipe' }, // Труба 2
+            { x: 1400, y: groundY - 90, w: 100, h: 30, type: 'block' }, // Парящий блок
+            { x: 1800, y: groundY - 150, w: 60, h: 150, type: 'pipe' }, // Труба 3
+            { x: 2200, y: groundY - 100, w: 150, h: 30, type: 'block' } // Парящий блок
+        ];
 
-        // Игрок (Фари)
+        let enemies = [
+            { x: 700, y: groundY - 40, w: 40, h: 40, vx: -1.5, dead: false, startX: 700 },
+            { x: 1200, y: groundY - 40, w: 40, h: 40, vx: 2, dead: false, startX: 1200 },
+            { x: 2000, y: groundY - 40, w: 40, h: 40, vx: -2, dead: false, startX: 2000 }
+        ];
+
+        let hearts = [
+            { x: 300, y: groundY - 50, w: 25, h: 25, collected: false },
+            { x: 515, y: groundY - 130, w: 25, h: 25, collected: false }, // Над первой трубой
+            { x: 800, y: groundY - 50, w: 25, h: 25, collected: false },
+            { x: 1015, y: groundY - 170, w: 25, h: 25, collected: false }, // Над второй
+            { x: 1435, y: groundY - 140, w: 25, h: 25, collected: false }, // На блоке
+            { x: 1600, y: groundY - 50, w: 25, h: 25, collected: false },
+            { x: 1815, y: groundY - 200, w: 25, h: 25, collected: false },
+            { x: 2260, y: groundY - 150, w: 25, h: 25, collected: false },
+            { x: 2500, y: groundY - 50, w: 25, h: 25, collected: false }
+        ];
+
+        // Персонажи
         const player = {
-            x: 50,
-            y: groundY - 50,
-            width: 40,
-            height: 50,
-            vx: 0,
-            vy: 0,
-            speed: 5,
-            jumpPower: -12,
-            grounded: false,
-            emoji: '👱‍♀️',
-            name: 'Fari'
+            x: 50, y: groundY - 60, w: 35, h: 55, vx: 0, vy: 0, speed: 4.5, jumpPower: -13, grounded: false,
+            draw: function(ctx, x, y) {
+                // Анимация ног при движении
+                const isMoving = Math.abs(this.vx) > 0.1 && this.grounded;
+                const legOffset = isMoving && (Date.now() % 300 > 150) ? 5 : 0;
+
+                // Волосы (блондинка)
+                ctx.fillStyle = "#FFD700";
+                ctx.fillRect(x+2, y, 31, 20); // Задние волосы
+                // Голова (кожа)
+                ctx.fillStyle = "#FFE4E1";
+                ctx.fillRect(x+8, y+5, 20, 20);
+                // Глазки
+                ctx.fillStyle = "#000";
+                ctx.fillRect(x+(this.vx<0?10:14), y+12, 3, 3);
+                ctx.fillRect(x+(this.vx<0?16:20), y+12, 3, 3);
+                // Челка
+                ctx.fillStyle = "#F0E68C";
+                ctx.fillRect(x+6, y+2, 24, 8);
+                // Платье (розовое)
+                ctx.fillStyle = "#FF69B4";
+                ctx.fillRect(x+6, y+25, 23, 20);
+                ctx.fillStyle = "#FF1493"; // Пояс
+                ctx.fillRect(x+6, y+35, 23, 4);
+                // Ручки
+                ctx.fillStyle = "#FFE4E1";
+                ctx.fillRect(x+2, y+28, 5, 12);
+                ctx.fillRect(x+28, y+28, 5, 12);
+                // Ножки (с анимацией)
+                ctx.fillStyle = "#FFE4E1";
+                ctx.fillRect(x+10, y+45, 5, 10 - legOffset);
+                ctx.fillRect(x+20, y+45, 5, 10 + legOffset);
+            }
         };
 
-        // Цель (Али)
         const ali = {
-            x: 2500, // Конец уровня
-            y: groundY - 50,
-            width: 40,
-            height: 50,
-            emoji: '🤓', // Очки и темные волосы
-            name: 'Ali'
+            x: 2800, y: groundY - 60, w: 35, h: 60,
+            draw: function(ctx, x, y) {
+                // Волосы (черные короткие)
+                ctx.fillStyle = "#2F4F4F";
+                ctx.fillRect(x+6, y+2, 24, 15);
+                // Голова
+                ctx.fillStyle = "#FFE4B5";
+                ctx.fillRect(x+8, y+8, 20, 20);
+                // Очки
+                ctx.strokeStyle = "#000";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x+8, y+14, 8, 6);
+                ctx.strokeRect(x+18, y+14, 8, 6);
+                ctx.beginPath(); ctx.moveTo(x+16, y+17); ctx.lineTo(x+18, y+17); ctx.stroke();
+                // Рубашка (синяя)
+                ctx.fillStyle = "#4682B4";
+                ctx.fillRect(x+6, y+28, 23, 18);
+                // Руки
+                ctx.fillStyle = "#FFE4B5";
+                ctx.fillRect(x+2, y+28, 5, 15);
+                ctx.fillRect(x+28, y+28, 5, 15);
+                // Штаны (черные)
+                ctx.fillStyle = "#333";
+                ctx.fillRect(x+8, y+46, 8, 14);
+                ctx.fillRect(x+18, y+46, 8, 14);
+            }
         };
 
-        // Сердечки (разбросаны по пути)
-        const hearts = [];
-        for (let i = 0; i < 15; i++) {
-            hearts.push({
-                x: 300 + i * 150 + Math.random() * 50,
-                y: groundY - 30 - Math.random() * 100, // Некоторые выше, чтобы нужно было прыгать
-                size: 25,
-                collected: false
-            });
-        }
-
-        // Облака для красоты
+        // Облака
         const clouds = [];
-        for (let i = 0; i < 20; i++) {
-            clouds.push({
-                x: Math.random() * 3000,
-                y: Math.random() * (height / 2),
-                size: 40 + Math.random() * 40
-            });
+        for (let i = 0; i < 25; i++) {
+            clouds.push({ x: Math.random() * 3500, y: 20 + Math.random() * 150, size: 30 + Math.random() * 40 });
         }
 
         // Управление
         const keys = { left: false, right: false, up: false };
-
-        // Привязка кнопок для телефона
-        function bindBtn(id, keyName) {
+        function bind(id, key) {
             const btn = document.getElementById(id);
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; }, {passive: false});
-            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; }, {passive: false});
-            // Для теста на ПК
-            btn.addEventListener('mousedown', () => keys[keyName] = true);
-            btn.addEventListener('mouseup', () => keys[keyName] = false);
-            btn.addEventListener('mouseleave', () => keys[keyName] = false);
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; }, {passive: false});
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; }, {passive: false});
+            btn.addEventListener('mousedown', () => keys[key] = true);
+            btn.addEventListener('mouseup', () => keys[key] = false);
+            btn.addEventListener('mouseleave', () => keys[key] = false);
         }
+        bind('btn-left', 'left'); bind('btn-right', 'right'); bind('btn-jump', 'up');
 
-        bindBtn('btn-left', 'left');
-        bindBtn('btn-right', 'right');
-        bindBtn('btn-jump', 'up');
-
-        // Клавиатура для ПК
         window.addEventListener('keydown', (e) => {
             if (e.code === 'ArrowLeft') keys.left = true;
             if (e.code === 'ArrowRight') keys.right = true;
@@ -244,123 +305,166 @@
             if (e.code === 'ArrowUp' || e.code === 'Space') keys.up = false;
         });
 
-        // Игровой цикл
+        // Проверка столкновений (AABB)
+        function checkCollision(r1, r2) {
+            return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+        }
+
         function update() {
             if (!gameActive) return;
 
-            // Движение по горизонтали
-            if (keys.left) {
-                player.vx = -player.speed;
-            } else if (keys.right) {
-                player.vx = player.speed;
-            } else {
-                player.vx = 0;
-            }
+            // Движение Фари
+            if (keys.left) player.vx = -player.speed;
+            else if (keys.right) player.vx = player.speed;
+            else player.vx = 0;
 
-            // Прыжок
             if (keys.up && player.grounded) {
                 player.vy = player.jumpPower;
                 player.grounded = false;
             }
 
-            // Гравитация
             player.vy += gravity;
-            
-            // Применяем скорость
-            player.x += player.vx;
-            player.y += player.vy;
 
-            // Ограничение слева (чтобы не ушла за экран назад)
+            // Физика по оси X
+            player.x += player.vx;
             if (player.x < 0) player.x = 0;
 
-            // Столкновение с землей
-            if (player.y + player.height >= groundY) {
-                player.y = groundY - player.height;
-                player.vy = 0;
-                player.grounded = true;
-            }
+            platforms.forEach(p => {
+                if (checkCollision(player, p)) {
+                    if (player.vx > 0) player.x = p.x - player.w; // Уперлась вправо
+                    else if (player.vx < 0) player.x = p.x + p.w; // Уперлась влево
+                }
+            });
 
-            // Камера следует за игроком
-            cameraX = player.x - width / 3;
-            if (cameraX < 0) cameraX = 0;
+            // Физика по оси Y
+            player.y += player.vy;
+            player.grounded = false;
 
-            // Сбор сердечек
-            hearts.forEach(heart => {
-                if (!heart.collected) {
-                    // Простая проверка столкновения (по радиусу)
-                    const dx = (player.x + player.width/2) - heart.x;
-                    const dy = (player.y + player.height/2) - heart.y;
-                    const distance = Math.sqrt(dx*dx + dy*dy);
-                    
-                    if (distance < 40) {
-                        heart.collected = true;
-                        score++;
-                        scoreBoard.innerText = `❤️ ${score}`;
+            platforms.forEach(p => {
+                if (checkCollision(player, p)) {
+                    if (player.vy > 0) { // Падает сверху на платформу
+                        player.y = p.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                    } else if (player.vy < 0) { // Ударилась головой снизу
+                        player.y = p.y + p.h;
+                        player.vy = 0;
                     }
                 }
             });
 
-            // Проверка победы (Встреча с Али)
-            if (player.x + player.width > ali.x && player.x < ali.x + ali.width) {
+            // Монстры
+            enemies.forEach(e => {
+                if (e.dead) return;
+                e.x += e.vx;
+                // Монстр ходит туда-сюда
+                if (e.x > e.startX + 100 || e.x < e.startX - 100) e.vx *= -1;
+
+                if (checkCollision(player, e)) {
+                    // Если Фари падает на монстра сверху
+                    if (player.vy > 0 && player.y + player.h < e.y + 20) {
+                        e.dead = true;
+                        player.vy = -8; // Отскок
+                    } else {
+                        // Урон (Фари отбрасывает назад)
+                        player.vx = -10;
+                        player.vy = -5;
+                        player.x -= 20;
+                    }
+                }
+            });
+
+            // Сердечки
+            hearts.forEach(h => {
+                if (!h.collected && checkCollision(player, h)) {
+                    h.collected = true;
+                    score++;
+                    scoreBoard.innerHTML = `❤️ ${score}`;
+                }
+            });
+
+            // Камера
+            cameraX = player.x - width / 3;
+            if (cameraX < 0) cameraX = 0;
+
+            // Встреча с Али (Победа)
+            if (checkCollision(player, ali)) {
                 gameActive = false;
+                document.getElementById('final-score').innerText = `Собрано: ${score} из ${hearts.length} ❤️`;
                 winScreen.style.display = 'flex';
-                finalScore.innerText = `Фари собрала сердечек: ${score} из ${hearts.length}!`;
             }
         }
 
         function draw() {
-            // Очистка экрана
             ctx.clearRect(0, 0, width, height);
-
-            // Сохраняем состояние контекста и сдвигаем камеру
             ctx.save();
             ctx.translate(-cameraX, 0);
 
-            // Рисуем облака (параллакс - двигаются медленнее)
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-            clouds.forEach(cloud => {
-                ctx.beginPath();
-                ctx.arc(cloud.x + cameraX * 0.5, cloud.y, cloud.size, 0, Math.PI * 2);
-                ctx.fill();
+            // Облака
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            clouds.forEach(c => {
+                ctx.beginPath(); ctx.arc(c.x + cameraX * 0.5, c.y, c.size, 0, Math.PI * 2); ctx.fill();
             });
 
-            // Рисуем землю
-            ctx.fillStyle = '#8FBC8F'; // Зеленая травка
-            ctx.fillRect(cameraX, groundY, width + 100, groundHeight);
-            
-            // Рисуем полосочку сверху травы для красоты
-            ctx.fillStyle = '#2E8B57';
-            ctx.fillRect(cameraX, groundY, width + 100, 10);
-
-            // Рисуем сердечки
-            ctx.font = '25px Arial';
-            ctx.textAlign = 'center';
-            hearts.forEach(heart => {
-                if (!heart.collected) {
-                    // Эффект парения
-                    const hover = Math.sin(Date.now() / 200 + heart.x) * 5;
-                    ctx.fillText('❤️', heart.x, heart.y + hover);
+            // Платформы (Преграды)
+            platforms.forEach(p => {
+                if (p.type === 'ground') {
+                    ctx.fillStyle = '#8FBC8F';
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+                    ctx.fillStyle = '#2E8B57';
+                    ctx.fillRect(p.x, p.y, p.w, 10);
+                } else if (p.type === 'pipe') {
+                    ctx.fillStyle = '#32CD32'; // Зеленая труба
+                    ctx.fillRect(p.x + 5, p.y, p.w - 10, p.h);
+                    ctx.fillStyle = '#228B22'; // Ободок
+                    ctx.fillRect(p.x, p.y, p.w, 20);
+                } else if (p.type === 'block') {
+                    ctx.fillStyle = '#DAA520'; // Кирпичный блок
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+                    ctx.strokeStyle = '#B8860B';
+                    ctx.strokeRect(p.x, p.y, p.w, p.h);
                 }
             });
 
-            // Рисуем Али (цель)
-            ctx.font = '45px Arial';
-            ctx.fillText(ali.emoji, ali.x, ali.y + ali.height - 5);
-            ctx.font = '20px Nunito';
-            ctx.fillStyle = '#fff';
-            ctx.strokeStyle = '#000';
-            ctx.lineWidth = 3;
-            ctx.strokeText(ali.name, ali.x, ali.y - 15);
-            ctx.fillText(ali.name, ali.x, ali.y - 15);
+            // Сердечки
+            ctx.font = '25px Arial';
+            hearts.forEach(h => {
+                if (!h.collected) {
+                    const hover = Math.sin(Date.now() / 200 + h.x) * 5;
+                    ctx.fillText('❤️', h.x, h.y + hover + 20);
+                }
+            });
 
-            // Рисуем Фари
-            ctx.font = '45px Arial';
-            ctx.fillText(player.emoji, player.x + player.width/2, player.y + player.height - 5);
+            // Монстры (Злюки)
+            enemies.forEach(e => {
+                if (!e.dead) {
+                    ctx.fillStyle = '#800080'; // Фиолетовый
+                    ctx.fillRect(e.x, e.y, e.w, e.h);
+                    ctx.fillStyle = '#fff'; // Глаза
+                    ctx.fillRect(e.x + (e.vx > 0 ? 20 : 5), e.y + 10, 10, 10);
+                    ctx.fillRect(e.x + (e.vx > 0 ? 5 : 20), e.y + 10, 10, 10);
+                    ctx.fillStyle = '#000'; // Зрачки (злые)
+                    ctx.beginPath();
+                    ctx.moveTo(e.x + 5, e.y + 5); ctx.lineTo(e.x + 35, e.y + 15); ctx.stroke();
+                }
+            });
+
+            // Персонажи
+            ali.draw(ctx, ali.x, ali.y);
+            player.draw(ctx, player.x, player.y);
+
+            // Имена над головами
+            ctx.font = 'bold 16px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#fff';
+            ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+            ctx.lineWidth = 3;
             
-            // Имя над Фари
-            ctx.font = '20px Nunito';
-            ctx.strokeText(player.name, player.x + player.width/2, player.y - 15);
-            ctx.fillText(player.name, player.x + player.width/2, player.y - 15);
+            ctx.strokeText('Fari', player.x + player.w/2, player.y - 10);
+            ctx.fillText('Fari', player.x + player.w/2, player.y - 10);
+            
+            ctx.strokeText('Ali ❤️', ali.x + ali.w/2, ali.y - 10);
+            ctx.fillText('Ali ❤️', ali.x + ali.w/2, ali.y - 10);
 
             ctx.restore();
         }
@@ -371,7 +475,6 @@
             requestAnimationFrame(loop);
         }
 
-        // Обработка поворота экрана (ресайз)
         window.addEventListener('resize', () => {
             width = window.innerWidth;
             height = window.innerHeight;
@@ -379,7 +482,6 @@
             canvas.height = height;
         });
 
-        // Запуск
         loop();
     </script>
 </body>
