@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fari & Ali ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #87CEEB; /* Цвет неба */
+            font-family: 'Nunito', sans-serif;
+            touch-action: none; /* Запрещаем скроллинг на телефоне */
+        }
+
+        #gameCanvas {
+            display: block;
+        }
+
+        /* Экранный интерфейс */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Чтобы клики проходили сквозь интерфейс к кнопкам */
+        }
+
+        #score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            color: #d81b60;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 900;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Кнопки управления для телефона */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-sizing: border-box;
+            pointer-events: auto;
+        }
+
+        .d-pad {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 3px solid white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            color: #d81b60;
+            user-select: none;
+            -webkit-user-select: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            background: rgba(255, 255, 255, 0.9);
+            transform: scale(0.95);
+        }
+
+        /* Победный экран */
+        #win-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 192, 203, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: auto;
+        }
+
+        #win-screen h1 {
+            color: #d81b60;
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 5px rgba(255,255,255,0.8);
+        }
+
+        #win-screen p {
+            font-size: 1.5rem;
+            color: #880e4f;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .heart-float {
+            font-size: 4rem;
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div id="score-board">❤️ 0</div>
+        
+        <div class="controls">
+            <div class="d-pad">
+                <div class="btn" id="btn-left">◀</div>
+                <div class="btn" id="btn-right">▶</div>
+            </div>
+            <div class="btn" id="btn-jump">▲</div>
+        </div>
+    </div>
+
+    <div id="win-screen">
+        <div class="heart-float">💖</div>
+        <h1>Ура! Вы вместе!</h1>
+        <p>Фари собрала всю любовь и нашла своего Али!</p>
+        <p id="final-score">Собрано сердечек: 0</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreBoard = document.getElementById('score-board');
+        const winScreen = document.getElementById('win-screen');
+        const finalScore = document.getElementById('final-score');
+
+        // Настройки экрана
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+
+        // Физика и игра
+        const gravity = 0.6;
+        let cameraX = 0;
+        let score = 0;
+        let gameActive = true;
+
+        // Земля
+        const groundHeight = 80;
+        const groundY = height - groundHeight;
+
+        // Игрок (Фари)
+        const player = {
+            x: 50,
+            y: groundY - 50,
+            width: 40,
+            height: 50,
+            vx: 0,
+            vy: 0,
+            speed: 5,
+            jumpPower: -12,
+            grounded: false,
+            emoji: '👱‍♀️',
+            name: 'Fari'
+        };
+
+        // Цель (Али)
+        const ali = {
+            x: 2500, // Конец уровня
+            y: groundY - 50,
+            width: 40,
+            height: 50,
+            emoji: '🤓', // Очки и темные волосы
+            name: 'Ali'
+        };
+
+        // Сердечки (разбросаны по пути)
+        const hearts = [];
+        for (let i = 0; i < 15; i++) {
+            hearts.push({
+                x: 300 + i * 150 + Math.random() * 50,
+                y: groundY - 30 - Math.random() * 100, // Некоторые выше, чтобы нужно было прыгать
+                size: 25,
+                collected: false
+            });
+        }
+
+        // Облака для красоты
+        const clouds = [];
+        for (let i = 0; i < 20; i++) {
+            clouds.push({
+                x: Math.random() * 3000,
+                y: Math.random() * (height / 2),
+                size: 40 + Math.random() * 40
+            });
+        }
+
+        // Управление
+        const keys = { left: false, right: false, up: false };
+
+        // Привязка кнопок для телефона
+        function bindBtn(id, keyName) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; }, {passive: false});
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; }, {passive: false});
+            // Для теста на ПК
+            btn.addEventListener('mousedown', () => keys[keyName] = true);
+            btn.addEventListener('mouseup', () => keys[keyName] = false);
+            btn.addEventListener('mouseleave', () => keys[keyName] = false);
+        }
+
+        bindBtn('btn-left', 'left');
+        bindBtn('btn-right', 'right');
+        bindBtn('btn-jump', 'up');
+
+        // Клавиатура для ПК
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft') keys.left = true;
+            if (e.code === 'ArrowRight') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'Space') keys.up = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft') keys.left = false;
+            if (e.code === 'ArrowRight') keys.right = false;
+            if (e.code === 'ArrowUp' || e.code === 'Space') keys.up = false;
+        });
+
+        // Игровой цикл
+        function update() {
+            if (!gameActive) return;
+
+            // Движение по горизонтали
+            if (keys.left) {
+                player.vx = -player.speed;
+            } else if (keys.right) {
+                player.vx = player.speed;
+            } else {
+                player.vx = 0;
+            }
+
+            // Прыжок
+            if (keys.up && player.grounded) {
+                player.vy = player.jumpPower;
+                player.grounded = false;
+            }
+
+            // Гравитация
+            player.vy += gravity;
+            
+            // Применяем скорость
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // Ограничение слева (чтобы не ушла за экран назад)
+            if (player.x < 0) player.x = 0;
+
+            // Столкновение с землей
+            if (player.y + player.height >= groundY) {
+                player.y = groundY - player.height;
+                player.vy = 0;
+                player.grounded = true;
+            }
+
+            // Камера следует за игроком
+            cameraX = player.x - width / 3;
+            if (cameraX < 0) cameraX = 0;
+
+            // Сбор сердечек
+            hearts.forEach(heart => {
+                if (!heart.collected) {
+                    // Простая проверка столкновения (по радиусу)
+                    const dx = (player.x + player.width/2) - heart.x;
+                    const dy = (player.y + player.height/2) - heart.y;
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (distance < 40) {
+                        heart.collected = true;
+                        score++;
+                        scoreBoard.innerText = `❤️ ${score}`;
+                    }
+                }
+            });
+
+            // Проверка победы (Встреча с Али)
+            if (player.x + player.width > ali.x && player.x < ali.x + ali.width) {
+                gameActive = false;
+                winScreen.style.display = 'flex';
+                finalScore.innerText = `Фари собрала сердечек: ${score} из ${hearts.length}!`;
+            }
+        }
+
+        function draw() {
+            // Очистка экрана
+            ctx.clearRect(0, 0, width, height);
+
+            // Сохраняем состояние контекста и сдвигаем камеру
+            ctx.save();
+            ctx.translate(-cameraX, 0);
+
+            // Рисуем облака (параллакс - двигаются медленнее)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            clouds.forEach(cloud => {
+                ctx.beginPath();
+                ctx.arc(cloud.x + cameraX * 0.5, cloud.y, cloud.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Рисуем землю
+            ctx.fillStyle = '#8FBC8F'; // Зеленая травка
+            ctx.fillRect(cameraX, groundY, width + 100, groundHeight);
+            
+            // Рисуем полосочку сверху травы для красоты
+            ctx.fillStyle = '#2E8B57';
+            ctx.fillRect(cameraX, groundY, width + 100, 10);
+
+            // Рисуем сердечки
+            ctx.font = '25px Arial';
+            ctx.textAlign = 'center';
+            hearts.forEach(heart => {
+                if (!heart.collected) {
+                    // Эффект парения
+                    const hover = Math.sin(Date.now() / 200 + heart.x) * 5;
+                    ctx.fillText('❤️', heart.x, heart.y + hover);
+                }
+            });
+
+            // Рисуем Али (цель)
+            ctx.font = '45px Arial';
+            ctx.fillText(ali.emoji, ali.x, ali.y + ali.height - 5);
+            ctx.font = '20px Nunito';
+            ctx.fillStyle = '#fff';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.strokeText(ali.name, ali.x, ali.y - 15);
+            ctx.fillText(ali.name, ali.x, ali.y - 15);
+
+            // Рисуем Фари
+            ctx.font = '45px Arial';
+            ctx.fillText(player.emoji, player.x + player.width/2, player.y + player.height - 5);
+            
+            // Имя над Фари
+            ctx.font = '20px Nunito';
+            ctx.strokeText(player.name, player.x + player.width/2, player.y - 15);
+            ctx.fillText(player.name, player.x + player.width/2, player.y - 15);
+
+            ctx.restore();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Обработка поворота экрана (ресайз)
+        window.addEventListener('resize', () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        });
+
+        // Запуск
+        loop();
+    </script>
+</body>
+</html>
