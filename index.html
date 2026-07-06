@@ -102,11 +102,12 @@
         const ctx = canvas.getContext('2d');
         
         // Переменные окружения
-        let width, height, groundY;
+        let width = 400, height = 800, groundY = 600;
         const gravity = 0.6;
         let cameraX = 0;
         let maxCameraX = 0; 
         let gameActive = true;
+        let gameStarted = false;
         let scoreHearts = 0;
         let scorePoints = 0;
 
@@ -120,6 +121,13 @@
         let clouds = [];
         let trees = [];
 
+        // Вспомогательная функция для старых браузеров
+        function padNum(num, size) {
+            let s = String(num);
+            while (s.length < size) s = "0" + s;
+            return s;
+        }
+
         // --- ПЕРСОНАЖИ ---
         const player = {
             x: 100, y: 0, w: 35, h: 55, vx: 0, vy: 0,
@@ -130,12 +138,12 @@
                 const isMoving = Math.abs(this.vx) > 0.1 && this.grounded;
                 const legOffset = isMoving && (Date.now() % 250 > 125) ? 6 : 0;
                 ctx.save();
-                if (this.starPower > 0) { ctx.shadowBlur = 20; ctx.shadowColor = `hsl(${Date.now() % 360}, 100%, 60%)`; } 
+                if (this.starPower > 0) { ctx.shadowBlur = 20; ctx.shadowColor = "hsl(" + (Date.now() % 360) + ", 100%, 60%)"; } 
                 else { ctx.shadowBlur = 5; ctx.shadowColor = 'rgba(255, 75, 130, 0.4)'; }
                 ctx.fillStyle = "#FBE7A1"; ctx.fillRect(x, y, 35, 25); 
                 ctx.fillStyle = "#FFE4E1"; ctx.fillRect(x+5, y+5, 25, 20); 
                 ctx.fillStyle = "#4A148C"; ctx.fillRect(x+(this.vx<0?8:16), y+10, 4, 4); ctx.fillRect(x+(this.vx<0?18:26), y+10, 4, 4); 
-                ctx.fillStyle = this.starPower > 0 ? `hsl(${Date.now() % 360}, 100%, 70%)` : "#FF4B82"; ctx.fillRect(x+5, y+25, 25, 20); 
+                ctx.fillStyle = this.starPower > 0 ? "hsl(" + (Date.now() % 360) + ", 100%, 70%)" : "#FF4B82"; ctx.fillRect(x+5, y+25, 25, 20); 
                 ctx.fillStyle = "#FFB6C1"; ctx.fillRect(x+5, y+38, 25, 7); 
                 ctx.fillStyle = "#FFE4E1"; ctx.fillRect(x+8, y+45, 6, 10 - legOffset); ctx.fillRect(x+21, y+45, 6, 10 + legOffset); 
                 ctx.restore();
@@ -186,31 +194,29 @@
         const keys = { left: false, right: false, up: false, jumpHeld: false };
         function bind(id, key) {
             const btn = document.getElementById(id);
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; }, {passive: false});
-            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; }, {passive: false});
-            btn.addEventListener('mousedown', () => keys[key] = true);
-            btn.addEventListener('mouseup', () => keys[key] = false);
-            btn.addEventListener('mouseleave', () => keys[key] = false);
+            if(!btn) return;
+            btn.addEventListener('touchstart', function(e) { e.preventDefault(); keys[key] = true; }, {passive: false});
+            btn.addEventListener('touchend', function(e) { e.preventDefault(); keys[key] = false; }, {passive: false});
+            btn.addEventListener('mousedown', function() { keys[key] = true; });
+            btn.addEventListener('mouseup', function() { keys[key] = false; });
+            btn.addEventListener('mouseleave', function() { keys[key] = false; });
         }
+        
         bind('btn-left', 'left'); bind('btn-right', 'right'); bind('btn-jump', 'up');
 
-        function initGame() {
-            width = window.innerWidth || document.documentElement.clientWidth || 400;
-            height = window.innerHeight || document.documentElement.clientHeight || 800;
-            canvas.width = width;
-            canvas.height = height;
-            groundY = height - 120; 
+        function buildLevel() {
+            blocks = [];
+            const levelLayout = [
+                { type: 'ground', x: 0, w: 1200 },
+                { type: 'ground', x: 1400, w: 800 },
+                { type: 'ground', x: 2400, w: 2200 }
+            ];
 
-            player.y = groundY - 100;
-            mashaBoss.y = groundY - 75;
-            ali.y = groundY - 60;
-            castle.y = groundY - 250;
+            for(let i=0; i<levelLayout.length; i++) {
+                blocks.push({ x: levelLayout[i].x, y: groundY, w: levelLayout[i].w, h: 200, type: 'ground' });
+            }
 
-            blocks = [
-                { x: 0, y: groundY, w: 1200, h: 200, type: 'ground' },
-                { x: 1400, y: groundY, w: 800, h: 200, type: 'ground' },
-                { x: 2400, y: groundY, w: 2200, h: 200, type: 'ground' }, 
-                
+            const objects = [
                 { x: 400, y: groundY - 120, w: 40, h: 40, type: 'q-block', active: true, content: 'heart' },
                 { x: 600, y: groundY - 80, w: 60, h: 80, type: 'pipe' },
                 { x: 800, y: groundY - 120, w: 40, h: 40, type: 'brick' },
@@ -228,6 +234,8 @@
                 { x: 2680, y: groundY - 120, w: 40, h: 120, type: 'solid' },
                 { x: 2720, y: groundY - 160, w: 40, h: 160, type: 'solid' }
             ];
+            
+            blocks = blocks.concat(objects);
 
             enemies = [
                 { x: 700, y: groundY - 35, w: 35, h: 35, vx: -1.5, dead: false, deadTimer: 0 },
@@ -241,10 +249,38 @@
                 { x: 2000, y: groundY - 50, w: 25, h: 25, collected: false }
             ];
 
+            clouds = [];
+            trees = [];
             for (let i = 0; i < 25; i++) {
                 clouds.push({ x: Math.random() * 5000, y: 10 + Math.random() * 150, size: 30 + Math.random() * 40, speed: 0.1 });
                 trees.push({ x: Math.random() * 5000, h: 100 + Math.random() * 100 });
             }
+        }
+
+        function initGame() {
+            if (gameStarted) return;
+            
+            // Надежное получение размера экрана
+            width = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 400;
+            height = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight || 800;
+            
+            if (width === 0 || height === 0) {
+                setTimeout(initGame, 100);
+                return;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+            groundY = height - 120; 
+
+            player.y = groundY - 100;
+            mashaBoss.y = groundY - 75;
+            ali.y = groundY - 60;
+            castle.y = groundY - 250;
+
+            buildLevel();
+            
+            gameStarted = true;
             loop();
         }
 
@@ -257,7 +293,7 @@
         }
 
         function bumpBlock(b) {
-            b.offsetY = -10; setTimeout(() => b.offsetY = 0, 100);
+            b.offsetY = -10; setTimeout(function() { b.offsetY = 0; }, 100);
             if (b.type === 'q-block' && b.active) {
                 b.active = false;
                 items.push({ x: b.x + 8, y: b.y - 30, w: 25, h: 25, type: b.content, vx: b.content==='star'?2:0, vy: -7, active: true });
@@ -271,7 +307,7 @@
         function triggerGameOver(win) {
             gameActive = false;
             const scr = document.getElementById('overlay-screen');
-            document.getElementById('final-score').innerText = `Собрано сердец: ${scoreHearts}`;
+            document.getElementById('final-score').innerText = "Собрано сердец: " + scoreHearts;
             if (win) {
                 document.getElementById('overlay-title').innerText = "ВМЕСТЕ НАВСЕГДА! ❤️";
                 document.getElementById('overlay-desc').innerText = "Фари победила Машу и нашла Али!";
@@ -284,8 +320,8 @@
         }
 
         function updateHUD() {
-            document.getElementById('hearts-text').innerText = scoreHearts.toString().padStart(2, '0');
-            document.getElementById('score-text').innerText = scorePoints.toString().padStart(6, '0');
+            document.getElementById('hearts-text').innerText = padNum(scoreHearts, 2);
+            document.getElementById('score-text').innerText = padNum(scorePoints, 6);
             let hpText = ''; for(let i=0; i<3; i++) hpText += i < player.hp ? '❤️' : '🖤';
             document.getElementById('health-display').innerText = hpText;
         }
@@ -301,15 +337,16 @@
             else player.vx = 0;
 
             let nextX = player.x + player.vx;
-            if (nextX < maxCameraX) nextX = maxCameraX; // Ограничение движения назад за камеру
+            if (nextX < maxCameraX) nextX = maxCameraX; 
             player.x = nextX;
 
-            blocks.forEach(b => {
+            for(let i=0; i<blocks.length; i++) {
+                let b = blocks[i];
                 if (checkAABB(player, b)) {
                     if (player.vx > 0) player.x = b.x - player.w;
                     else if (player.vx < 0) player.x = b.x + b.w;
                 }
-            });
+            }
 
             if (keys.up) {
                 if (player.grounded && !keys.jumpHeld) { player.vy = player.jumpPower; player.grounded = false; keys.jumpHeld = true; } 
@@ -318,16 +355,16 @@
 
             player.vy += gravity; player.y += player.vy; player.grounded = false;
 
-            blocks.forEach(b => {
+            for(let i=0; i<blocks.length; i++) {
+                let b = blocks[i];
                 if (checkAABB(player, b)) {
                     if (player.vy > 0) { player.y = b.y - player.h; player.vy = 0; player.grounded = true; } 
                     else if (player.vy < 0) { player.y = b.y + b.h; player.vy = 0; bumpBlock(b); }
                 }
-            });
+            }
 
             if (player.y > height + 200) { player.hp = 0; updateHUD(); triggerGameOver(false); }
 
-            // Логика Маши
             if (!mashaBoss.dead) {
                 mashaBoss.x += mashaBoss.vx;
                 if (mashaBoss.x < mashaBoss.startX - mashaBoss.range || mashaBoss.x > mashaBoss.startX + mashaBoss.range) mashaBoss.vx *= -1;
@@ -343,7 +380,7 @@
                         mashaBoss.hp = 0; spawnFloatingText("КРАШ БОССА!", mashaBoss.x, mashaBoss.y, "#ffd700");
                     } else if (player.vy > 0 && player.y + player.h < mashaBoss.y + 30) {
                         mashaBoss.hp--; player.vy = -11; player.invulnTimer = 20; scorePoints += 500;
-                        spawnFloatingText("-1 HP 🎂", mashaBoss.x, mashaBoss.y - 20, "#ff0055");
+                        spawnFloatingText("-1 HP", mashaBoss.x, mashaBoss.y - 20, "#ff0055");
                     } else takeDamage();
 
                     if (mashaBoss.hp <= 0) { mashaBoss.dead = true; scorePoints += 2000; spawnFloatingText("ПОБЕДА!", mashaBoss.x, mashaBoss.y, "#ffd700"); }
@@ -358,17 +395,18 @@
                 if (checkAABB(player, cake)) { cake.active = false; takeDamage(); }
             }
 
-            enemies.forEach(e => {
-                if (e.dead) { if (e.deadTimer > 0) e.deadTimer--; return; }
+            for(let i=0; i<enemies.length; i++) {
+                let e = enemies[i];
+                if (e.dead) { if (e.deadTimer > 0) e.deadTimer--; continue; }
                 e.y += gravity * 4;
-                blocks.forEach(b => { if (checkAABB(e, b)) e.y = b.y - e.h; });
+                for(let j=0; j<blocks.length; j++) { if (checkAABB(e, blocks[j])) e.y = blocks[j].y - e.h; }
                 e.x += e.vx;
-                blocks.forEach(b => {
-                    if (checkAABB(e, b)) {
-                        if (e.vx > 0) { e.x = b.x - e.w; e.vx *= -1; }
-                        else if (e.vx < 0) { e.x = b.x + b.w; e.vx *= -1; }
+                for(let j=0; j<blocks.length; j++) {
+                    if (checkAABB(e, blocks[j])) {
+                        if (e.vx > 0) { e.x = blocks[j].x - e.w; e.vx *= -1; }
+                        else if (e.vx < 0) { e.x = blocks[j].x + blocks[j].w; e.vx *= -1; }
                     }
-                });
+                }
                 if (e.x < 0) e.vx *= -1;
 
                 if (checkAABB(player, e)) {
@@ -377,50 +415,49 @@
                         spawnFloatingText("100", e.x, e.y, "#ff4b82");
                     } else takeDamage();
                 }
-            });
+            }
 
-            items.forEach(i => {
-                if (!i.active) return;
-                i.vy += gravity; i.x += i.vx; i.y += i.vy;
-                blocks.forEach(b => {
-                    if (checkAABB(i, b)) {
-                        if (i.vy > 0) { i.y = b.y - i.h; i.vy = i.type=='star'?-6:0; }
-                        else if (i.vx > 0) { i.x = b.x - i.w; i.vx *= -1; }
-                        else if (i.vx < 0) { i.x = b.x + b.w; i.vx *= -1; }
+            for(let i=0; i<items.length; i++) {
+                let it = items[i];
+                if (!it.active) continue;
+                it.vy += gravity; it.x += it.vx; it.y += it.vy;
+                for(let j=0; j<blocks.length; j++) {
+                    let b = blocks[j];
+                    if (checkAABB(it, b)) {
+                        if (it.vy > 0) { it.y = b.y - it.h; it.vy = it.type=='star'?-6:0; }
+                        else if (it.vx > 0) { it.x = b.x - it.w; it.vx *= -1; }
+                        else if (it.vx < 0) { it.x = b.x + b.w; it.vx *= -1; }
                     }
-                });
-                if (checkAABB(player, i)) {
-                    i.active = false;
-                    if (i.type === 'heart') { scoreHearts++; scorePoints += 200; spawnFloatingText("200", i.x, i.y, "#ff4b82"); }
-                    if (i.type === 'star') { player.starPower = 600; scorePoints += 1000; spawnFloatingText("1000", i.x, i.y, "#ffd700"); }
+                }
+                if (checkAABB(player, it)) {
+                    it.active = false;
+                    if (it.type === 'heart') { scoreHearts++; scorePoints += 200; spawnFloatingText("200", it.x, it.y, "#ff4b82"); }
+                    if (it.type === 'star') { player.starPower = 600; scorePoints += 1000; spawnFloatingText("1000", it.x, it.y, "#ffd700"); }
                     updateHUD();
                 }
-            });
+            }
 
-            looseHearts.forEach(h => {
+            for(let i=0; i<looseHearts.length; i++) {
+                let h = looseHearts[i];
                 if (!h.collected && checkAABB(player, h)) {
                     h.collected = true; scoreHearts++; scorePoints += 200;
                     spawnFloatingText("200", h.x, h.y, "#ff4b82"); updateHUD();
                 }
-            });
-
-            particles.forEach(p => { p.y += p.vy; p.life--; });
-            particles = particles.filter(p => p.life > 0);
-
-            // --- БЛОКИРОВКА КАМЕРЫ НА АРЕНЕ БОССА ---
-            let targetCamX = player.x - width / 4; 
-            
-            if (!mashaBoss.dead) {
-                let lockPoint = mashaBoss.startX - width + 180; // Останавливаем камеру
-                if (targetCamX > lockPoint) targetCamX = lockPoint;
             }
 
+            for(let i=0; i<particles.length; i++) { particles[i].y += particles[i].vy; particles[i].life--; }
+            particles = particles.filter(function(p) { return p.life > 0; });
+
+            let targetCamX = player.x - width / 4; 
+            if (!mashaBoss.dead) {
+                let lockPoint = mashaBoss.startX - width + 180; 
+                if (targetCamX > lockPoint) targetCamX = lockPoint;
+            }
             if (targetCamX > maxCameraX) maxCameraX = targetCamX;
             cameraX = maxCameraX;
 
-            // Ограничения стен для Фари на арене босса
-            if (player.x < cameraX) player.x = cameraX; // левая стена (край экрана)
-            if (!mashaBoss.dead && player.x > mashaBoss.x + 80) player.x = mashaBoss.x + 80; // правая невидимая стена за Машей
+            if (player.x < cameraX) player.x = cameraX; 
+            if (!mashaBoss.dead && player.x > mashaBoss.x + 80) player.x = mashaBoss.x + 80; 
 
             if (checkAABB(player, ali)) triggerGameOver(true);
         }
@@ -440,18 +477,20 @@
             ctx.translate(-cameraX, 0);
 
             ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-            clouds.forEach(c => {
+            for(let i=0; i<clouds.length; i++) {
+                let c = clouds[i];
                 let px = c.x + cameraX * (1 - c.speed);
                 ctx.beginPath(); ctx.arc(px, c.y, c.size, 0, Math.PI * 2); 
                 ctx.arc(px + c.size*0.8, c.y - c.size*0.3, c.size*0.8, 0, Math.PI * 2); ctx.fill();
-            });
+            }
 
             ctx.fillStyle = 'rgba(255, 182, 193, 0.5)'; 
-            trees.forEach(t => {
+            for(let i=0; i<trees.length; i++) {
+                let t = trees[i];
                 let px = t.x + cameraX * 0.5;
                 ctx.beginPath(); ctx.moveTo(px, groundY); ctx.lineTo(px - 30, groundY - t.h); ctx.lineTo(px + 30, groundY - t.h); ctx.fill();
                 ctx.beginPath(); ctx.arc(px, groundY - t.h, 40, 0, Math.PI*2); ctx.fill();
-            });
+            }
 
             ctx.fillStyle = '#FFF'; ctx.fillRect(castle.x, castle.y, castle.w, castle.h);
             ctx.fillStyle = '#FFD700'; 
@@ -460,7 +499,8 @@
             ctx.fillStyle = '#FFB6C1'; ctx.fillRect(castle.x + 100, castle.y + 150, 50, 100); 
             ctx.fillStyle = '#FF69B4'; ctx.fillRect(castle.x + 40, castle.y + 50, 40, 60); ctx.fillRect(castle.x + 170, castle.y + 50, 40, 60); 
 
-            blocks.forEach(b => {
+            for(let i=0; i<blocks.length; i++) {
+                let b = blocks[i];
                 let by = b.y + (b.offsetY || 0);
                 if (b.type === 'ground' || b.type === 'solid') {
                     ctx.fillStyle = '#98FB98'; ctx.fillRect(b.x, b.y, b.w, b.h); 
@@ -478,23 +518,25 @@
                     ctx.strokeStyle = b.active ? '#DAA520' : '#A9A9A9'; ctx.lineWidth = 2; ctx.strokeRect(b.x, by, b.w, b.h);
                     if (b.active) { ctx.fillStyle = '#FFF'; ctx.font = 'bold 28px Arial'; ctx.fillText('?', b.x + 12, by + 32); }
                 }
-            });
+            }
 
             ctx.font = '24px Arial';
-            items.forEach(i => { if (i.active) ctx.fillText(i.type === 'heart' ? '❤️' : '⭐', i.x, i.y + 20); });
-            looseHearts.forEach(h => { if (!h.collected) ctx.fillText('❤️', h.x, h.y + 20 + Math.sin(Date.now()/200)*6); });
+            for(let i=0; i<items.length; i++) { if (items[i].active) ctx.fillText(items[i].type === 'heart' ? '❤️' : '⭐', items[i].x, items[i].y + 20); }
+            for(let i=0; i<looseHearts.length; i++) { if (!looseHearts[i].collected) ctx.fillText('❤️', looseHearts[i].x, looseHearts[i].y + 20 + Math.sin(Date.now()/200)*6); }
 
-            cakeProjectiles.forEach(cake => {
-                if (!cake.active) return;
+            for(let i=0; i<cakeProjectiles.length; i++) {
+                let cake = cakeProjectiles[i];
+                if (!cake.active) continue;
                 ctx.save();
                 ctx.fillStyle = "#8B4513"; ctx.fillRect(cake.x, cake.y, cake.w, cake.h);
                 ctx.fillStyle = "#FF69B4"; ctx.fillRect(cake.x, cake.y, cake.w, 5);
                 ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(cake.x + cake.w/2, cake.y - 2, 3, 0, Math.PI*2); ctx.fill(); 
                 ctx.restore();
-            });
+            }
 
-            enemies.forEach(e => {
-                if (e.dead && e.deadTimer <= 0) return;
+            for(let i=0; i<enemies.length; i++) {
+                let e = enemies[i];
+                if (e.dead && e.deadTimer <= 0) continue;
                 ctx.fillStyle = '#800080'; 
                 if (e.dead) {
                     ctx.fillRect(e.x, e.y + e.h - 10, e.w, 10);
@@ -504,24 +546,56 @@
                     ctx.fillStyle = '#fff'; ctx.fillRect(e.x + 5 + walk, e.y + 10, 8, 12); ctx.fillRect(e.x + 22 + walk, e.y + 10, 8, 12);
                     ctx.fillStyle = '#FF1493'; ctx.fillRect(e.x + (e.vx>0?10:5) + walk, e.y + 14, 4, 4); ctx.fillRect(e.x + (e.vx>0?27:22) + walk, e.y + 14, 4, 4); 
                 }
-            });
+            }
 
             mashaBoss.draw(ctx, mashaBoss.x, mashaBoss.y);
             ali.draw(ctx, ali.x, ali.y);
             player.draw(ctx, player.x, player.y);
 
             ctx.font = 'bold 22px Nunito';
-            particles.forEach(p => {
-                ctx.fillStyle = p.color; ctx.shadowBlur = 5; ctx.shadowColor = '#fff';
-                ctx.fillText(p.text, p.x, p.y);
+            for(let i=0; i<particles.length; i++) {
+                ctx.fillStyle = particles[i].color; ctx.shadowBlur = 5; ctx.shadowColor = '#fff';
+                ctx.fillText(particles[i].text, particles[i].x, particles[i].y);
                 ctx.shadowBlur = 0;
-            });
+            }
 
             ctx.restore();
         }
 
-        initGame();
+        // Защитный цикл с отловом всех возможных ошибок
+        function loop() {
+            try {
+                update();
+                draw();
+                if (gameActive) {
+                    requestAnimationFrame(loop);
+                }
+            } catch (err) {
+                // Если произошла ошибка, мы увидим её на экране!
+                ctx.resetTransform();
+                ctx.fillStyle = "white";
+                ctx.fillRect(0, 0, width, height);
+                ctx.fillStyle = "red";
+                ctx.font = "18px Arial";
+                ctx.fillText("КРАШ ИГРЫ :(", 20, 60);
+                ctx.fillText(err.message, 20, 100);
+            }
+        }
 
+        // Ждем пока браузер 100% загрузит экран, и только тогда запускаем
+        window.onload = function() {
+            setTimeout(initGame, 200);
+        };
+
+        window.addEventListener('resize', function() { 
+            if(gameStarted) {
+                width = window.innerWidth; 
+                height = window.innerHeight; 
+                canvas.width = width; 
+                canvas.height = height; 
+                groundY = height - 120;
+            }
+        });
     </script>
 </body>
 </html>
