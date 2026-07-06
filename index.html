@@ -19,6 +19,8 @@
 
         #gameCanvas {
             display: block;
+            width: 100vw;
+            height: 100vh;
         }
 
         #ui-layer {
@@ -142,7 +144,7 @@
 
         // --- ГЛОБАЛЬНЫЕ НАСТРОЙКИ ---
         const gravity = 0.6;
-        const groundY = height - 80;
+        let groundY = height - 80;
         let cameraX = 0;
         let maxCameraX = 0; 
         let gameActive = true;
@@ -267,7 +269,7 @@
                 ctx.fillStyle = "#FFF"; ctx.fillRect(x - 15, y + 42, 22, 4); // Тарелка
                 ctx.fillStyle = "#8B4513"; ctx.fillRect(x - 12, y + 26, 17, 16); // Шоколадный торт
                 ctx.fillStyle = "#FF69B4"; ctx.fillRect(x - 12, y + 32, 17, 4); // Розовая прослойка
-                ctx.fillStyle = "#Red"; ctx.beginPath(); ctx.arc(x - 4, y + 23, 3, 0, Math.PI*2); ctx.fill(); // Вишенка
+                ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(x - 4, y + 23, 3, 0, Math.PI*2); ctx.fill(); // Вишенка
 
                 // Ноги
                 ctx.fillStyle = "#FFE4E1"; ctx.fillRect(x+10, y+63, 7, 12); ctx.fillRect(x+28, y+63, 7, 12);
@@ -399,35 +401,32 @@
 
             // --- МЕХАНИКА БОССА МАШИ ---
             if (!mashaBoss.dead) {
-                // Движение Маши взад-вперед по арене
                 mashaBoss.x += mashaBoss.vx;
                 if (mashaBoss.x < mashaBoss.startX - mashaBoss.range || mashaBoss.x > mashaBoss.startX + mashaBoss.range) {
                     mashaBoss.vx *= -1;
                 }
 
-                // Атака тортами (каждые 120 кадров ~ 2 секунды)
+                // Атака тортами
                 mashaBoss.shootCooldown--;
                 if (mashaBoss.shootCooldown <= 0) {
                     mashaBoss.shootCooldown = 120;
-                    // Добавляем летящий кусок торта
                     cakeProjectiles.push({
                         x: mashaBoss.x - 10, y: mashaBoss.y + 20, w: 20, h: 20,
-                        vx: -4 - Math.random() * 3, // Летит влево
-                        vy: -6 - Math.random() * 4, // Навесом вверх
+                        vx: -4 - Math.random() * 3, 
+                        vy: -6 - Math.random() * 4, 
                         active: true
                     });
                 }
 
-                // Столкновение Фари с Машей
+                // Столкновение с Фари
                 if (checkAABB(player, mashaBoss)) {
                     if (player.starPower > 0) {
-                        mashaBoss.hp = 0; // Звезда убивает сразу
+                        mashaBoss.hp = 0;
                         spawnFloatingText("КРАШ БОССА!", mashaBoss.x, mashaBoss.y, "#ffd700");
                     } else if (player.vy > 0 && player.y + player.h < mashaBoss.y + 30) {
-                        // Прыгнули на голову Маше!
                         mashaBoss.hp--;
-                        player.vy = -11; // Высокий отскок
-                        player.invulnTimer = 20; // Короткая неуязвимость, чтобы не получить урон сразу
+                        player.vy = -11; 
+                        player.invulnTimer = 20; 
                         scorePoints += 500;
                         spawnFloatingText("-1 HP 🎂", mashaBoss.x, mashaBoss.y - 20, "#ff0055");
                     } else {
@@ -442,19 +441,17 @@
                 }
             }
 
-            // Обновление летящих кусков торта
+            // Обновление летящих тортов
             for (let i = cakeProjectiles.length - 1; i >= 0; i--) {
                 let cake = cakeProjectiles[i];
                 if (!cake.active) continue;
 
-                cake.vy += gravity * 0.7; // Гравитация торта чуть мягче
+                cake.vy += gravity * 0.7; 
                 cake.x += cake.vx;
                 cake.y += cake.vy;
 
-                // Если упал на землю
                 if (cake.y > groundY) cake.active = false;
 
-                // Врезался в Фари
                 if (checkAABB(player, cake)) {
                     cake.active = false;
                     takeDamage();
@@ -512,12 +509,10 @@
             particles.forEach(p => { p.y += p.vy; p.life--; });
             particles = particles.filter(p => p.life > 0);
 
-            // Движение камеры только вперед
             let targetCamX = player.x - width / 3;
             if (targetCamX > maxCameraX) maxCameraX = targetCamX;
             cameraX = maxCameraX;
 
-            // Финишная встреча с Али
             if (checkAABB(player, ali)) triggerGameOver(true);
         }
 
@@ -525,7 +520,6 @@
             ctx.clearRect(0, 0, width, height);
             ctx.save();
             
-            // Фоновые витающие сердечки
             ctx.font = '20px Arial'; ctx.globalAlpha = 0.2;
             for(let i=0; i<15; i++) {
                 let hx = ((cameraX * 0.8) + i * 150) % (width + 200) - 100;
@@ -536,7 +530,6 @@
 
             ctx.translate(-cameraX, 0);
 
-            // Параллакс облаков и деревьев
             ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
             clouds.forEach(c => {
                 let px = c.x + cameraX * (1 - c.speed);
@@ -551,7 +544,6 @@
                 ctx.beginPath(); ctx.arc(px, groundY - t.h, 40, 0, Math.PI*2); ctx.fill();
             });
 
-            // Замок Али
             ctx.fillStyle = '#FFF'; ctx.fillRect(castle.x, castle.y, castle.w, castle.h);
             ctx.fillStyle = '#FFD700'; 
             ctx.beginPath(); ctx.moveTo(castle.x-20, castle.y); ctx.lineTo(castle.x+50, castle.y-80); ctx.lineTo(castle.x+120, castle.y); ctx.fill();
@@ -559,7 +551,6 @@
             ctx.fillStyle = '#FFB6C1'; ctx.fillRect(castle.x + 100, castle.y + 150, 50, 100); 
             ctx.fillStyle = '#FF69B4'; ctx.fillRect(castle.x + 40, castle.y + 50, 40, 60); ctx.fillRect(castle.x + 170, castle.y + 50, 40, 60); 
 
-            // Отрисовка блоков
             blocks.forEach(b => {
                 let by = b.y + (b.offsetY || 0);
                 if (b.type === 'ground' || b.type === 'solid') {
@@ -580,24 +571,21 @@
                 }
             });
 
-            // Обычные предметы
             ctx.font = '24px Arial';
             items.forEach(i => { if (i.active) ctx.fillText(i.type === 'heart' ? '❤️' : '⭐', i.x, i.y + 20); });
             looseHearts.forEach(h => { if (!h.collected) ctx.fillText('❤️', h.x, h.y + 20 + Math.sin(Date.now()/200)*6); });
 
-            // Отрисовка летящих кусков торта Маши
             cakeProjectiles.forEach(cake => {
                 if (!cake.active) return;
                 ctx.save();
-                ctx.fillStyle = "#8B4513"; // Коричневый бисквит
+                ctx.fillStyle = "#8B4513"; 
                 ctx.fillRect(cake.x, cake.y, cake.w, cake.h);
-                ctx.fillStyle = "#FF69B4"; // Розовый крем сверху
+                ctx.fillStyle = "#FF69B4"; 
                 ctx.fillRect(cake.x, cake.y, cake.w, 5);
-                ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(cake.x + cake.w/2, cake.y - 2, 3, 0, Math.PI*2); ctx.fill(); // Вишенка
+                ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(cake.x + cake.w/2, cake.y - 2, 3, 0, Math.PI*2); ctx.fill(); 
                 ctx.restore();
             });
 
-            // Пурпурные монстры
             enemies.forEach(e => {
                 if (e.dead && e.deadTimer <= 0) return;
                 ctx.fillStyle = '#800080'; 
@@ -611,14 +599,10 @@
                 }
             });
 
-            // Отрисовка Босса Маши
-            mamba = mashaBoss.draw(ctx, mashaBoss.x, mashaBoss.y);
-
-            // Другие персонажи
+            mashaBoss.draw(ctx, mashaBoss.x, mashaBoss.y);
             ali.draw(ctx, ali.x, ali.y);
             player.draw(ctx, player.x, player.y);
 
-            // Тексты очков / дамага
             ctx.font = 'bold 22px Nunito';
             particles.forEach(p => {
                 ctx.fillStyle = p.color; ctx.shadowBlur = 5; ctx.shadowColor = '#fff';
@@ -629,14 +613,32 @@
             ctx.restore();
         }
 
+        function checkAABB(r1, r2) {
+            return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+        }
+
         function loop() {
             update();
             draw();
             requestAnimationFrame(loop);
         }
 
-        window.addEventListener('resize', () => { width = window.innerWidth; height = window.innerHeight; canvas.width = width; canvas.height = height; });
-        loop();
+        // Ждем полной загрузки страницы, чтобы размеры холста сработали на 100%
+        window.onload = () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            groundY = height - 80;
+            loop();
+        };
+
+        window.addEventListener('resize', () => { 
+            width = window.innerWidth; 
+            height = window.innerHeight; 
+            canvas.width = width; 
+            canvas.height = height; 
+        });
     </script>
 </body>
 </html>
