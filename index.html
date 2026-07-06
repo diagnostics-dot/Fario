@@ -150,22 +150,18 @@
                 if (this.dead) return;
                 ctx.save();
                 ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(139, 0, 139, 0.4)';
-                // HP Бар
                 ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(x - 10, y - 25, 65, 8);
                 ctx.fillStyle = "#ff004f"; ctx.fillRect(x - 10, y - 25, (this.hp / this.maxHp) * 65, 8);
                 ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial"; ctx.fillText("МАША", x + 5, y - 32);
-                // Тело
                 ctx.fillStyle = "#111"; ctx.fillRect(x, y, 45, 28); 
                 ctx.fillStyle = "#FFE4E1"; ctx.fillRect(x+5, y+8, 35, 20); 
                 ctx.fillStyle = "#000"; ctx.fillRect(x+10, y+14, 5, 5); ctx.fillRect(x+28, y+14, 5, 5);
                 ctx.fillStyle = "#ff0000"; ctx.fillRect(x+11, y+16, 2, 2); ctx.fillRect(x+29, y+16, 2, 2); 
                 ctx.fillStyle = "#4B0082"; ctx.fillRect(x+3, y+28, 39, 35); 
-                // Торт
                 ctx.fillStyle = "#FFF"; ctx.fillRect(x - 15, y + 42, 22, 4); 
                 ctx.fillStyle = "#8B4513"; ctx.fillRect(x - 12, y + 26, 17, 16); 
                 ctx.fillStyle = "#FF69B4"; ctx.fillRect(x - 12, y + 32, 17, 4); 
                 ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(x - 4, y + 23, 3, 0, Math.PI*2); ctx.fill(); 
-                // Ноги
                 ctx.fillStyle = "#FFE4E1"; ctx.fillRect(x+10, y+63, 7, 12); ctx.fillRect(x+28, y+63, 7, 12);
                 ctx.restore();
             }
@@ -187,7 +183,6 @@
 
         const castle = { x: 3750, y: 0, w: 250, h: 250 };
 
-        // --- УПРАВЛЕНИЕ ---
         const keys = { left: false, right: false, up: false, jumpHeld: false };
         function bind(id, key) {
             const btn = document.getElementById(id);
@@ -199,30 +194,23 @@
         }
         bind('btn-left', 'left'); bind('btn-right', 'right'); bind('btn-jump', 'up');
 
-        // --- ИНИЦИАЛИЗАЦИЯ (ФИКС ПУСТОГО ЭКРАНА) ---
         function initGame() {
-            // Вычисляем размеры экрана прямо сейчас
             width = window.innerWidth || document.documentElement.clientWidth || 400;
             height = window.innerHeight || document.documentElement.clientHeight || 800;
             canvas.width = width;
             canvas.height = height;
-            
-            // Оставляем 120px снизу для кнопок, чтобы Фари бегала выше них!
             groundY = height - 120; 
 
-            // Размещаем персонажей на нужной высоте
             player.y = groundY - 100;
             mashaBoss.y = groundY - 75;
             ali.y = groundY - 60;
             castle.y = groundY - 250;
 
-            // Строим уровень
             blocks = [
                 { x: 0, y: groundY, w: 1200, h: 200, type: 'ground' },
                 { x: 1400, y: groundY, w: 800, h: 200, type: 'ground' },
-                { x: 2400, y: groundY, w: 2200, h: 200, type: 'ground' }, // Арена Маши
+                { x: 2400, y: groundY, w: 2200, h: 200, type: 'ground' }, 
                 
-                // Препятствия
                 { x: 400, y: groundY - 120, w: 40, h: 40, type: 'q-block', active: true, content: 'heart' },
                 { x: 600, y: groundY - 80, w: 60, h: 80, type: 'pipe' },
                 { x: 800, y: groundY - 120, w: 40, h: 40, type: 'brick' },
@@ -235,7 +223,6 @@
                 { x: 1540, y: groundY - 220, w: 40, h: 40, type: 'q-block', active: true, content: 'heart' },
                 { x: 1800, y: groundY - 150, w: 60, h: 150, type: 'pipe' },
 
-                // Ступеньки
                 { x: 2600, y: groundY - 40, w: 40, h: 40, type: 'solid' },
                 { x: 2640, y: groundY - 80, w: 40, h: 80, type: 'solid' },
                 { x: 2680, y: groundY - 120, w: 40, h: 120, type: 'solid' },
@@ -258,39 +245,28 @@
                 clouds.push({ x: Math.random() * 5000, y: 10 + Math.random() * 150, size: 30 + Math.random() * 40, speed: 0.1 });
                 trees.push({ x: Math.random() * 5000, h: 100 + Math.random() * 100 });
             }
-
-            // ЗАПУСК ИГРЫ
             loop();
         }
 
-        // --- ЛОГИКА ---
-        function checkAABB(r1, r2) {
-            return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
-        }
+        function checkAABB(r1, r2) { return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x && r1.y < r2.y + r2.h && r1.y + r1.h > r2.y; }
 
         function takeDamage() {
             if (player.invulnTimer > 0 || player.starPower > 0) return;
-            player.hp--;
-            player.invulnTimer = 100; 
-            updateHUD();
+            player.hp--; player.invulnTimer = 100; updateHUD();
             if (player.hp <= 0) triggerGameOver(false);
         }
 
         function bumpBlock(b) {
-            b.offsetY = -10;
-            setTimeout(() => b.offsetY = 0, 100);
+            b.offsetY = -10; setTimeout(() => b.offsetY = 0, 100);
             if (b.type === 'q-block' && b.active) {
                 b.active = false;
                 items.push({ x: b.x + 8, y: b.y - 30, w: 25, h: 25, type: b.content, vx: b.content==='star'?2:0, vy: -7, active: true });
             } else if (b.type === 'brick') {
-                scorePoints += 10;
-                spawnFloatingText("10", b.x, b.y, "#fff");
+                scorePoints += 10; spawnFloatingText("10", b.x, b.y, "#fff");
             }
         }
 
-        function spawnFloatingText(text, x, y, color) {
-            particles.push({ text: text, x: x, y: y, vy: -2, life: 40, color: color });
-        }
+        function spawnFloatingText(text, x, y, color) { particles.push({ text: text, x: x, y: y, vy: -2, life: 40, color: color }); }
 
         function triggerGameOver(win) {
             gameActive = false;
@@ -302,8 +278,7 @@
             } else {
                 document.getElementById('overlay-title').innerText = "ОЙ... 💔";
                 document.getElementById('overlay-desc').innerText = "Попробуй еще раз!";
-                scr.style.background = 'rgba(0, 0, 0, 0.85)';
-                scr.style.color = '#fff';
+                scr.style.background = 'rgba(0, 0, 0, 0.85)'; scr.style.color = '#fff';
             }
             scr.style.display = 'flex';
         }
@@ -311,8 +286,7 @@
         function updateHUD() {
             document.getElementById('hearts-text').innerText = scoreHearts.toString().padStart(2, '0');
             document.getElementById('score-text').innerText = scorePoints.toString().padStart(6, '0');
-            let hpText = '';
-            for(let i=0; i<3; i++) hpText += i < player.hp ? '❤️' : '🖤';
+            let hpText = ''; for(let i=0; i<3; i++) hpText += i < player.hp ? '❤️' : '🖤';
             document.getElementById('health-display').innerText = hpText;
         }
 
@@ -327,7 +301,7 @@
             else player.vx = 0;
 
             let nextX = player.x + player.vx;
-            if (nextX < maxCameraX) nextX = maxCameraX;
+            if (nextX < maxCameraX) nextX = maxCameraX; // Ограничение движения назад за камеру
             player.x = nextX;
 
             blocks.forEach(b => {
@@ -338,24 +312,16 @@
             });
 
             if (keys.up) {
-                if (player.grounded && !keys.jumpHeld) {
-                    player.vy = player.jumpPower; player.grounded = false; keys.jumpHeld = true;
-                } else if (keys.jumpHeld && player.vy < 0) {
-                    player.vy -= 0.2; 
-                }
-            } else {
-                keys.jumpHeld = false;
-            }
+                if (player.grounded && !keys.jumpHeld) { player.vy = player.jumpPower; player.grounded = false; keys.jumpHeld = true; } 
+                else if (keys.jumpHeld && player.vy < 0) { player.vy -= 0.2; }
+            } else { keys.jumpHeld = false; }
 
             player.vy += gravity; player.y += player.vy; player.grounded = false;
 
             blocks.forEach(b => {
                 if (checkAABB(player, b)) {
-                    if (player.vy > 0) { 
-                        player.y = b.y - player.h; player.vy = 0; player.grounded = true;
-                    } else if (player.vy < 0) { 
-                        player.y = b.y + b.h; player.vy = 0; bumpBlock(b);
-                    }
+                    if (player.vy > 0) { player.y = b.y - player.h; player.vy = 0; player.grounded = true; } 
+                    else if (player.vy < 0) { player.y = b.y + b.h; player.vy = 0; bumpBlock(b); }
                 }
             });
 
@@ -441,10 +407,20 @@
             particles.forEach(p => { p.y += p.vy; p.life--; });
             particles = particles.filter(p => p.life > 0);
 
-            // Камера следит за игроком
+            // --- БЛОКИРОВКА КАМЕРЫ НА АРЕНЕ БОССА ---
             let targetCamX = player.x - width / 4; 
+            
+            if (!mashaBoss.dead) {
+                let lockPoint = mashaBoss.startX - width + 180; // Останавливаем камеру
+                if (targetCamX > lockPoint) targetCamX = lockPoint;
+            }
+
             if (targetCamX > maxCameraX) maxCameraX = targetCamX;
             cameraX = maxCameraX;
+
+            // Ограничения стен для Фари на арене босса
+            if (player.x < cameraX) player.x = cameraX; // левая стена (край экрана)
+            if (!mashaBoss.dead && player.x > mashaBoss.x + 80) player.x = mashaBoss.x + 80; // правая невидимая стена за Машей
 
             if (checkAABB(player, ali)) triggerGameOver(true);
         }
@@ -544,13 +520,6 @@
             ctx.restore();
         }
 
-        function loop() {
-            update();
-            draw();
-            requestAnimationFrame(loop);
-        }
-
-        // ЗАПУСКАЕМ ИГРУ СРАЗУ (без ожидания загрузки картинки и прочего)
         initGame();
 
     </script>
